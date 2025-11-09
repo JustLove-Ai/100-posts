@@ -1,0 +1,101 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  email     String   @unique
+  name      String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  posts     Post[]
+  analyses  Analysis[]
+}
+
+enum PostStatus {
+  IDEA        // Just an idea or title
+  SCRIPTING   // Currently writing the script
+  SCRIPTED    // Script is complete
+  PUBLISHED   // Post has been published
+}
+
+model Post {
+  id          String     @id @default(auto()) @map("_id") @db.ObjectId
+  title       String
+  script      String?
+  status      PostStatus @default(IDEA)
+  platform    String?    // e.g., "YouTube", "TikTok", "Twitter"
+  publishedUrl String?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  publishedAt DateTime?
+
+  userId      String     @db.ObjectId
+  user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  stats       Stats?
+
+  @@index([userId])
+  @@index([status])
+}
+
+model Analysis {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId      String   @db.ObjectId
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // AI-identified topics and themes
+  topics      String[] // Main topics the user writes about
+  themes      String[] // Recurring themes
+  niche       String?  // Identified niche
+  writingStyle String? // Description of writing style
+
+  // Insights
+  strengths   String[] // What the user does well
+  suggestions String[] // Areas for improvement
+
+  // Metadata
+  analyzedPostCount Int      // Number of posts analyzed
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([userId])
+}
+
+model Stats {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  postId      String   @unique @db.ObjectId
+  post        Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  // Engagement metrics
+  views       Int      @default(0)
+  likes       Int      @default(0)
+  comments    Int      @default(0)
+  shares      Int      @default(0)
+  saves       Int      @default(0)
+
+  // Performance metrics
+  avgWatchTime Float?  // For videos
+  clickThroughRate Float?
+  engagementRate Float?
+
+  // Audience insights
+  topCountries String[] // Top viewer countries
+  topAgeRanges String[] // Top age ranges
+  malePercent  Float?
+  femalePercent Float?
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([postId])
+}
